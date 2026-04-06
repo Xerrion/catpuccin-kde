@@ -1,13 +1,9 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    whiskers = {
-      url = "github:catppuccin/whiskers";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = { self, nixpkgs, whiskers, ... }:
+  outputs = { self, nixpkgs, ... }:
     let
       systems = [ "aarch64-darwin" "aarch64-linux" "x86_64-darwin" "x86_64-linux" ];
       forEachSystem = function:
@@ -17,10 +13,10 @@
         });
     in
     {
-      devShells = forEachSystem ({ pkgs, system }: {
+      devShells = forEachSystem ({ pkgs, ... }: {
         default = pkgs.mkShell {
           packages = with pkgs; [
-            whiskers.packages.${system}.default
+            catppuccin-whiskers
             kdePackages.kpackage
             zip
             bash
