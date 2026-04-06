@@ -1,504 +1,306 @@
-#!/bin/sh
+#!/usr/bin/env sh
+# Catppuccin for KDE - Installer
+# Usage: ./install.sh [flavor] [accent] [style]
+#   flavor: 1=Mocha 2=Macchiato 3=Frappe 4=Latte
+#   accent: 1=Rosewater ... 14=Lavender
+#   style:  1=Modern 2=Classic
 
-# Syntax <Flavour = 1-4 > <Accent = 1-14> <WindowDec = 1/2> <Debug = aurorae/global/color/plasmastyle/splash/cursor>
+set -e
+
+# -----------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------
 
 check_command_exists() {
-  command_name="$1"
-
-  if ! command -v "$command_name" >/dev/null 2>&1; then
-    echo "Error: Dependency '$command_name' is not met."
-    echo "Exiting.."
-    exit 1
-  fi
+    if ! command -v "$1" >/dev/null 2>&1; then
+        echo "Error: Required command '$1' not found." >&2
+        exit 1
+    fi
 }
 
-check_command_exists "wget"
-check_command_exists "sed"
-check_command_exists "unzip"
-check_command_exists "plasma-apply-lookandfeel"
-check_command_exists "kpackagetool6"
+check_command_exists "curl"
 check_command_exists "tar"
+check_command_exists "unzip"
+check_command_exists "kpackagetool6"
 
-COLORDIR="${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes"
-AURORAEDIR="${XDG_DATA_HOME:-$HOME/.local/share}/aurorae/themes"
-LOOKANDFEELDIR="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/look-and-feel"
-PLASMASTYLEDIR="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme"
-CURSORDIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+# -----------------------------------------------------------------------
+# Version
+# -----------------------------------------------------------------------
 
-echo "Creating theme directories.."
-mkdir -p "$COLORDIR" "$AURORAEDIR" "$LOOKANDFEELDIR" "$PLASMASTYLEDIR" "$CURSORDIR"
-mkdir -p ./dist
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+VERSION_FILE="$SCRIPT_DIR/VERSION"
 
-# Fast install
+if [ ! -f "$VERSION_FILE" ]; then
+    echo "Error: VERSION file not found at $VERSION_FILE" >&2
+    echo "Please run this installer from the catppuccin-kde repository directory," >&2
+    echo "or download a release tarball directly from:" >&2
+    echo "  https://github.com/catppuccin/kde/releases" >&2
+    exit 1
+fi
+VERSION="$(cat "$VERSION_FILE")"
+
+# -----------------------------------------------------------------------
+# Interactive prompts
+# -----------------------------------------------------------------------
+
 FLAVOUR="$1"
 ACCENT="$2"
-WINDECSTYLE="$3"
-DEBUGMODE="$4"
+STYLE="$3"
 
-clear
-
-if [ -z "$FLAVOUR" ]; then
+if [ -z "$1" ]; then
     cat <<EOF
 
-Choose flavor out of -
+Choose a flavor -
     1. Mocha
     2. Macchiato
-    3. Frappé
+    3. Frappe
     4. Latte
-    (Type the number corresponding to said palette)
+    (Type the number)
 EOF
     read -r FLAVOUR
-    clear
 fi
 
 case "$FLAVOUR" in
-    1) FLAVOURNAME="Mocha" ;;
-    2) FLAVOURNAME="Macchiato" ;;
-    3) FLAVOURNAME="Frappe" ;;
-    4) FLAVOURNAME="Latte" ;;
+    1) FLAVOURNAME="mocha" ;;
+    2) FLAVOURNAME="macchiato" ;;
+    3) FLAVOURNAME="frappe" ;;
+    4) FLAVOURNAME="latte" ;;
     *)
-        echo "Not a valid flavour name: $FLAVOUR"
+        echo "Error: Invalid flavor '$FLAVOUR'" >&2
         exit 1
         ;;
 esac
-echo "$FLAVOURNAME($FLAVOUR) palette was selected."
-echo
+echo "Selected flavor: $FLAVOURNAME"
 
-if [ -z "$ACCENT" ]; then
+if [ -z "$2" ]; then
     cat <<EOF
+
 Choose an accent -
-    1. Rosewater
-    2. Flamingo
-    3. Pink
-    4. Mauve
-    5. Red
-    6. Maroon
-    7. Peach
-    8. Yellow
-    9. Green
-    10. Teal
-    11. Sky
-    12. Sapphire
-    13. Blue
-    14. Lavender
+    1.  Rosewater    8.  Yellow
+    2.  Flamingo     9.  Green
+    3.  Pink         10. Teal
+    4.  Mauve        11. Sky
+    5.  Red          12. Sapphire
+    6.  Maroon       13. Blue
+    7.  Peach        14. Lavender
+    (Type the number)
 EOF
     read -r ACCENT
-    clear
 fi
 
-# Sets accent based on the palette selected (Best to fold this in your respective editor)
 case "$ACCENT" in
-    1)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="245, 224, 220" ;;
-            2) ACCENTCOLOR="244, 219, 214" ;;
-            3) ACCENTCOLOR="242, 213, 207" ;;
-            4) ACCENTCOLOR="220, 138, 120" ;;
-        esac
-        ACCENTNAME="Rosewater"
-        ;;
-    2)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="242, 205, 205" ;;
-            2) ACCENTCOLOR="240, 198, 198" ;;
-            3) ACCENTCOLOR="238, 190, 190" ;;
-            4) ACCENTCOLOR="221, 120, 120" ;;
-        esac
-        ACCENTNAME="Flamingo"
-        ;;
-    3)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="245, 194, 231" ;;
-            2) ACCENTCOLOR="245, 189, 230" ;;
-            3) ACCENTCOLOR="244, 184, 228" ;;
-            4) ACCENTCOLOR="234, 118, 203" ;;
-        esac
-        ACCENTNAME="Pink"
-        ;;
-    4)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="203, 166, 247" ;;
-            2) ACCENTCOLOR="198, 160, 246" ;;
-            3) ACCENTCOLOR="202, 158, 230" ;;
-            4) ACCENTCOLOR="136, 57, 239" ;;
-        esac
-        ACCENTNAME="Mauve"
-        ;;
-    5)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="243, 139, 168" ;;
-            2) ACCENTCOLOR="237, 135, 150" ;;
-            3) ACCENTCOLOR="231, 130, 132" ;;
-            4) ACCENTCOLOR="210, 15, 57" ;;
-        esac
-        ACCENTNAME="Red"
-        ;;
-    6)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="235, 160, 172" ;;
-            2) ACCENTCOLOR="238, 153, 160" ;;
-            3) ACCENTCOLOR="234, 153, 156" ;;
-            4) ACCENTCOLOR="230, 69, 83" ;;
-        esac
-        ACCENTNAME="Maroon"
-        ;;
-    7)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="250, 179, 135" ;;
-            2) ACCENTCOLOR="245, 169, 127" ;;
-            3) ACCENTCOLOR="239, 159, 118" ;;
-            4) ACCENTCOLOR="254, 100, 11" ;;
-        esac
-        ACCENTNAME="Peach"
-        ;;
-    8)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="249, 226, 175" ;;
-            2) ACCENTCOLOR="238, 212, 159" ;;
-            3) ACCENTCOLOR="229, 200, 144" ;;
-            4) ACCENTCOLOR="223, 142, 29" ;;
-        esac
-        ACCENTNAME="Yellow"
-        ;;
-    9)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="166, 227, 161" ;;
-            2) ACCENTCOLOR="166, 218, 149" ;;
-            3) ACCENTCOLOR="166, 209, 137" ;;
-            4) ACCENTCOLOR="64, 160, 43" ;;
-        esac
-        ACCENTNAME="Green"
-        ;;
-    10)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="148, 226, 213" ;;
-            2) ACCENTCOLOR="139, 213, 202" ;;
-            3) ACCENTCOLOR="129, 200, 190" ;;
-            4) ACCENTCOLOR="23, 146, 153" ;;
-        esac
-        ACCENTNAME="Teal"
-        ;;
-    11)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="137, 220, 235" ;;
-            2) ACCENTCOLOR="145, 215, 227" ;;
-            3) ACCENTCOLOR="153, 209, 219" ;;
-            4) ACCENTCOLOR="4, 165, 229" ;;
-        esac
-        ACCENTNAME="Sky"
-        ;;
-    12)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="116, 199, 236" ;;
-            2) ACCENTCOLOR="125, 196, 228" ;;
-            3) ACCENTCOLOR="133, 193, 220" ;;
-            4) ACCENTCOLOR="32, 159, 181" ;;
-        esac
-        ACCENTNAME="Sapphire"
-        ;;
-    13)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="137, 180, 250" ;;
-            2) ACCENTCOLOR="138, 173, 244" ;;
-            3) ACCENTCOLOR="140, 170, 238" ;;
-            4) ACCENTCOLOR="30, 102, 245" ;;
-        esac
-        ACCENTNAME="Blue"
-        ;;
-    14)
-        case "$FLAVOUR" in
-            1) ACCENTCOLOR="180, 190, 254" ;;
-            2) ACCENTCOLOR="183, 189, 248" ;;
-            3) ACCENTCOLOR="186, 187, 241" ;;
-            4) ACCENTCOLOR="114, 135, 253" ;;
-        esac
-        ACCENTNAME="Lavender"
-        ;;
+    1)  ACCENTNAME="rosewater" ;;
+    2)  ACCENTNAME="flamingo" ;;
+    3)  ACCENTNAME="pink" ;;
+    4)  ACCENTNAME="mauve" ;;
+    5)  ACCENTNAME="red" ;;
+    6)  ACCENTNAME="maroon" ;;
+    7)  ACCENTNAME="peach" ;;
+    8)  ACCENTNAME="yellow" ;;
+    9)  ACCENTNAME="green" ;;
+    10) ACCENTNAME="teal" ;;
+    11) ACCENTNAME="sky" ;;
+    12) ACCENTNAME="sapphire" ;;
+    13) ACCENTNAME="blue" ;;
+    14) ACCENTNAME="lavender" ;;
     *)
-        echo "Not a valid accent: $ACCENT"
+        echo "Error: Invalid accent '$ACCENT'" >&2
         exit 1
         ;;
 esac
-echo "$ACCENTNAME($ACCENT) accent color was selected."
+echo "Selected accent: $ACCENTNAME"
 
-GLOBALTHEMENAME="Catppuccin-$FLAVOURNAME-$ACCENTNAME"
-SPLASHSCREENNAME="Catppuccin-$FLAVOURNAME-$ACCENTNAME-splash"
-PLASMASTYLENAME="Catppuccin-$FLAVOURNAME-$ACCENTNAME"
-
-if [ -z "$WINDECSTYLE" ]; then
+if [ -z "$3" ]; then
     cat <<EOF
 
-Choose window decoration style -
-    1. Modern (Mixed)
-    2. Classic (MacOS like)
+Choose a window decoration style -
+    1. Modern  (buttons on right)
+    2. Classic (macOS-style, buttons on left)
+    (Type the number)
 EOF
-    read -r WINDECSTYLE
-    clear
+    read -r STYLE
 fi
 
-WINDECSTYLENAME=""
-case "$WINDECSTYLE" in
-    1)
-        WINDECSTYLENAME=Modern
-        WINDECSTYLECODE=__aurorae__svg__Catppuccin"$FLAVOURNAME"-Modern
-
-        case "$FLAVOUR" in
-            1) StoreAuroraeNo="2135229" ;;
-            2) StoreAuroraeNo="2135227" ;;
-            3) StoreAuroraeNo="2135225" ;;
-            4) StoreAuroraeNo="2135223" ;;
-        esac
-
-        cat <<EOF
-
-Modern($WINDECSTYLE) decorations were selected.
-These decorations have a few rules that may cause issues.
- 1: Use 3 icons on the right, With the 'Close' Button on the Far-Right
- 2: If you would like the pin on all desktops button, You need to place it on the left.
-We apologize if you wanted a different configuration :(
-EOF
-        sleep 2
-        ;;
-    2)
-        WINDECSTYLENAME=Classic
-        WINDECSTYLECODE=__aurorae__svg__Catppuccin"$FLAVOURNAME"-Classic
-
-        case "$FLAVOUR" in
-            1) StoreAuroraeNo="2135228" ;;
-            2) StoreAuroraeNo="2135226" ;;
-            3) StoreAuroraeNo="2135224" ;;
-            4) StoreAuroraeNo="2135222" ;;
-        esac
-
-		cat <<EOF
-
-Classic($WINDECSTYLE) decorations were selected.
-EOF
-        ;;
+case "$STYLE" in
+    1) STYLENAME="modern" ;;
+    2) STYLENAME="classic" ;;
     *)
-        echo "Not a valid Window decoration"
+        echo "Error: Invalid style '$STYLE'" >&2
         exit 1
         ;;
 esac
+echo "Selected style: $STYLENAME"
 
-BuildColorscheme() {
-    # Add Metadata & Replace Accent in colors file
-    sed "s/--accentColor/$ACCENTCOLOR/g; s/--flavour/$FLAVOURNAME/g; s/--accentName/$ACCENTNAME/g" ./Resources/Base.colors > ./dist/base.colors
-    # Hydrate Dummy colors according to Pallet
-    ./Installer/color-build.sh -f "$FLAVOURNAME" -o ./dist/Catppuccin"$FLAVOURNAME$ACCENTNAME".colors -s ./dist/base.colors
-}
+# -----------------------------------------------------------------------
+# Paths
+# -----------------------------------------------------------------------
 
-BuildSplashScreen() {
-    case "$FLAVOUR" in
-        1) MANTLECOLOR="#181825" ;;
-        2) MANTLECOLOR="#1e2030" ;;
-        3) MANTLECOLOR="#292c3c" ;;
-        4) MANTLECOLOR="#e6e9ef" ;;
-    esac
+THEME_NAME="catppuccin-${FLAVOURNAME}-${ACCENTNAME}"
+AURORAE_NAME="catppuccin-${FLAVOURNAME}-${STYLENAME}"
 
-    # Hydrate Dummy colors according to Pallet
-    ./Installer/color-build.sh -f "$FLAVOURNAME" -s ./Resources/splash-screen/contents/splash/images/busywidget.svg -o ./dist/"$SPLASHSCREENNAME"/contents/splash/images/_busywidget.svg
-    # Replace Accent in colors file
-    sed "s/REPLACE--ACCENT/$ACCENTCOLOR/g" ./dist/"$SPLASHSCREENNAME"/contents/splash/images/_busywidget.svg > ./dist/"$SPLASHSCREENNAME"/contents/splash/images/busywidget.svg
-    # Cleanup temporary file
-    rm ./dist/"$SPLASHSCREENNAME"/contents/splash/images/_busywidget.svg
+XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+COLORDIR="${XDG_DATA}/color-schemes"
+AURORAEDIR="${XDG_DATA}/aurorae/themes"
+LOOKANDFEELDIR="${XDG_DATA}/plasma/look-and-feel"
+PLASMASTYLEDIR="${XDG_DATA}/plasma/desktoptheme"
+CURSORDIR="${XDG_DATA}/icons"
 
-    # Hydrate Dummy colors according to Pallet (QML file)
-    sed -e "s/REPLACE--MANTLE/$MANTLECOLOR/g" ./Resources/splash-screen/contents/splash/Splash.qml > ./dist/"$SPLASHSCREENNAME"/contents/splash/Splash.qml
-    # Add CTP Logo
-    if [ "$FLAVOUR" -ne 4 ]; then
-        cp ./Resources/splash-screen/contents/splash/images/Logo.png ./dist/"$SPLASHSCREENNAME"/contents/splash/images/Logo.png
+mkdir -p "$COLORDIR" "$AURORAEDIR" "$LOOKANDFEELDIR" "$PLASMASTYLEDIR" "$CURSORDIR"
+
+# -----------------------------------------------------------------------
+# Download
+# -----------------------------------------------------------------------
+
+BASE_URL="https://github.com/catppuccin/kde/releases/download/v${VERSION}"
+TARBALL="${THEME_NAME}.tar.gz"
+DOWNLOAD_URL="${BASE_URL}/${TARBALL}"
+
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
+
+echo ""
+echo "Downloading ${TARBALL} from release v${VERSION}..."
+curl -fsSL "$DOWNLOAD_URL" -o "${WORKDIR}/${TARBALL}"
+echo "Download complete."
+
+echo "Extracting..."
+tar -xzf "${WORKDIR}/${TARBALL}" -C "$WORKDIR"
+echo "Extraction complete."
+
+SRCROOT="${WORKDIR}/${THEME_NAME}"
+
+# -----------------------------------------------------------------------
+# Install: Global Theme
+# -----------------------------------------------------------------------
+
+echo ""
+echo "Installing global theme..."
+
+# Select the correct defaults file for the chosen style
+cp "${SRCROOT}/contents/defaults.${STYLENAME}" "${SRCROOT}/contents/defaults"
+
+# Select the correct style-specific metadata files
+cp "${SRCROOT}/metadata-${STYLENAME}.json" "${SRCROOT}/metadata.json"
+cp "${SRCROOT}/metadata-${STYLENAME}.desktop" "${SRCROOT}/metadata.desktop"
+
+kpackagetool6 --type Plasma/LookAndFeel --install "$SRCROOT" || \
+    kpackagetool6 --type Plasma/LookAndFeel --upgrade "$SRCROOT"
+
+echo "Global theme installed."
+
+# -----------------------------------------------------------------------
+# Install: Color Scheme
+# -----------------------------------------------------------------------
+
+echo "Installing color scheme..."
+cp "${SRCROOT}/theme.colors" "${COLORDIR}/${THEME_NAME}.colors"
+echo "Color scheme installed."
+
+# -----------------------------------------------------------------------
+# Install: Splash Screen
+# -----------------------------------------------------------------------
+
+echo "Installing splash screen..."
+SPLASH_DEST="${LOOKANDFEELDIR}/${THEME_NAME}/contents"
+mkdir -p "${SPLASH_DEST}"
+cp -r "${SRCROOT}/Splash/contents/splash" "${SPLASH_DEST}/"
+cp -r "${SRCROOT}/Splash/contents/previews" "${SPLASH_DEST}/"
+echo "Splash screen installed."
+
+# -----------------------------------------------------------------------
+# Install: Aurorae Window Decoration
+# -----------------------------------------------------------------------
+
+echo "Installing Aurorae window decoration (${STYLENAME})..."
+cp -r "${SRCROOT}/${AURORAE_NAME}" "$AURORAEDIR/"
+echo "Aurorae theme installed."
+
+# -----------------------------------------------------------------------
+# Install: Plasma Style
+# -----------------------------------------------------------------------
+
+echo "Installing Plasma style..."
+PSSTYLE_DEST="${PLASMASTYLEDIR}/${THEME_NAME}"
+mkdir -p "$PSSTYLE_DEST"
+cp -r "${SRCROOT}/plasma-style/." "$PSSTYLE_DEST/"
+echo "Plasma style installed."
+
+# -----------------------------------------------------------------------
+# Install: Cursors
+# -----------------------------------------------------------------------
+
+echo ""
+echo "Installing Catppuccin cursors..."
+CURSOR_VERSION="v0.3.1"
+CURSOR_BASE="https://github.com/catppuccin/cursors/releases/download/${CURSOR_VERSION}"
+
+# Capitalize first letter for cursor release naming
+FLAVOUR_CAP="$(echo "$FLAVOURNAME" | cut -c1 | tr '[:lower:]' '[:upper:]')$(echo "$FLAVOURNAME" | cut -c2-)"
+ACCENT_CAP="$(echo "$ACCENTNAME" | cut -c1 | tr '[:lower:]' '[:upper:]')$(echo "$ACCENTNAME" | cut -c2-)"
+
+CURSOR_FILE="catppuccin-${FLAVOUR_CAP}-${ACCENT_CAP}-cursors.zip"
+CURSOR_DARK_FILE="catppuccin-${FLAVOUR_CAP}-dark-cursors.zip"
+
+# Try downloading accent cursors
+if curl -fsSL "${CURSOR_BASE}/${CURSOR_FILE}" -o "${WORKDIR}/${CURSOR_FILE}" 2>/dev/null; then
+    (cd "$WORKDIR" && unzip -q "$CURSOR_FILE")
+    # Copy extracted cursor directories
+    CURSOR_FOUND=0
+    for cursor_dir in "$WORKDIR"/catppuccin-*-cursors; do
+        [ -d "$cursor_dir" ] || continue
+        cp -r "$cursor_dir" "$CURSORDIR/"
+        CURSOR_FOUND=1
+    done
+    if [ "$CURSOR_FOUND" -eq 1 ]; then
+        echo "Accent cursors installed."
     else
-        cp ./Resources/splash-screen/contents/splash/images/Latte_Logo.png ./dist/"$SPLASHSCREENNAME"/contents/splash/images/Logo.png
-    fi
-    sed "s/--accentName/$ACCENTNAME/g; s/--flavour/$FLAVOURNAME/g" ./Resources/splash-screen/metadata.desktop > ./dist/"$SPLASHSCREENNAME"/metadata.desktop
-	sed "s/--accentName/$ACCENTNAME/g; s/--flavour/$FLAVOURNAME/g" ./Resources/splash-screen/metadata.json > ./dist/"$SPLASHSCREENNAME"/metadata.json
-    mkdir ./dist/"$SPLASHSCREENNAME"/contents/previews
-    cp ./Resources/splash-previews/"$FLAVOURNAME".png ./dist/"$SPLASHSCREENNAME"/contents/previews/splash.png
-    # cp ./Resources/splash-previews/"$FLAVOURNAME".png ./dist/"$SPLASHSCREENNAME"/contents/previews/preview.png
-    cp -r ./dist/"$SPLASHSCREENNAME"/contents/splash/ "$LOOKANDFEELDIR"/"$GLOBALTHEMENAME"/contents/
-    cp -r ./dist/"$SPLASHSCREENNAME"/contents/previews/* "$LOOKANDFEELDIR"/"$GLOBALTHEMENAME"/contents/previews/
-}
-
-InstallAuroraeTheme() {
-	# Prepare Aurorae Theme Folder
-	cp -r ./Resources/Aurorae/Catppuccin"$FLAVOURNAME"-"$WINDECSTYLENAME" ./dist/
-    if [ "$FLAVOUR" -eq 4 ]; then
-		cp ./Resources/Aurorae/Common/CatppuccinLatte-"$WINDECSTYLENAME"rc ./dist/Catppuccin"$FLAVOURNAME"-"$WINDECSTYLENAME"/Catppuccin"$FLAVOURNAME"-"$WINDECSTYLENAME"rc
-	else
-		cp ./Resources/Aurorae/Common/Catppuccin-"$WINDECSTYLENAME"rc ./dist/Catppuccin"$FLAVOURNAME"-"$WINDECSTYLENAME"/Catppuccin"$FLAVOURNAME"-"$WINDECSTYLENAME"rc
-	fi
-
-	echo "Installing Aurorae Theme..."
-	cp -r ./dist/Catppuccin"$FLAVOURNAME"-"$WINDECSTYLENAME"/ "$AURORAEDIR"
-}
-
-InstallGlobalTheme() {
-    # Prepare Global Theme Folder
-    cp -r ./Resources/LookAndFeel/Catppuccin-"$FLAVOURNAME"-Global ./dist/"$GLOBALTHEMENAME"
-    mkdir -p ./dist/"$SPLASHSCREENNAME"/contents/splash/images
-
-    # Hydrate Metadata with Pallet + Accent Info
-    sed "s/--accentName/$ACCENTNAME/g; s/--flavour/$FLAVOURNAME/g; s/--StoreAuroraeNo/$StoreAuroraeNo/g" ./Resources/LookAndFeel/metadata.desktop > ./dist/Catppuccin-"$FLAVOURNAME"-"$ACCENTNAME"/metadata.desktop
-	sed "s/--accentName/$ACCENTNAME/g; s/--flavour/$FLAVOURNAME/g; s/--StoreAuroraeNo/$StoreAuroraeNo/g" ./Resources/LookAndFeel/metadata.json > ./dist/Catppuccin-"$FLAVOURNAME"-"$ACCENTNAME"/metadata.json
-
-    # Modify 'defaults' to set the correct Aurorae Theme
-    sed "s/--accentName/$ACCENTNAME/g; s/--flavour/$FLAVOURNAME/g; s/--aurorae/$WINDECSTYLECODE/g" ./Resources/LookAndFeel/defaults > ./dist/Catppuccin-"$FLAVOURNAME"-"$ACCENTNAME"/contents/defaults
-
-
-
-    # Install Global Theme.
-    # This refers to the QDBusConnection: error: could not send signal to service error
-    # Which has had no effect in our testing on the working of this Installer.
-
-    cat <<EOF
-
- WARNING: There might be some errors that might not affect the installer at all during this step, Please advise.
-
-EOF
-    sleep 1
-    echo "Installing Global Theme.."
-    (
-        cd ./dist || exit
-        tar -czf "$GLOBALTHEMENAME".tar.gz "$GLOBALTHEMENAME"
-        kpackagetool6 -t Plasma/LookAndFeel -i "$GLOBALTHEMENAME".tar.gz ||
-            kpackagetool6 -t Plasma/LookAndFeel -u "$GLOBALTHEMENAME".tar.gz
-    )
-
-    # Build SplashScreen
-    echo "Building SplashScreen.."
-    BuildSplashScreen
-}
-
-InstallColorscheme() {
-    echo "Building Colorscheme.."
-
-    # Generate Color scheme
-    BuildColorscheme
-
-    # Install Colorscheme
-    echo "Installing Colorscheme.."
-    mv ./dist/Catppuccin"$FLAVOURNAME$ACCENTNAME".colors "$COLORDIR"
-}
-
-BuildPlasmaStyle() {
-    mkdir -p ./dist/"$PLASMASTYLENAME"-style
-
-    # Hydrate metadata
-    sed "s/--accentName/$ACCENTNAME/g; s/--flavour/$FLAVOURNAME/g" ./Resources/plasma-style/metadata.json > ./dist/"$PLASMASTYLENAME"-style/metadata.json
-
-    # Copy plasmarc
-    cp ./Resources/plasma-style/plasmarc ./dist/"$PLASMASTYLENAME"-style/plasmarc
-
-    # Build colors file (two-step: accent substitution then palette hydration)
-    sed "s/--accentColor/$ACCENTCOLOR/g; s/--flavour/$FLAVOURNAME/g; s/--accentName/$ACCENTNAME/g" ./Resources/plasma-style/colors > ./dist/"$PLASMASTYLENAME"-style/_colors
-    ./Installer/color-build.sh -f "$FLAVOURNAME" -s ./dist/"$PLASMASTYLENAME"-style/_colors -o ./dist/"$PLASMASTYLENAME"-style/colors
-    rm ./dist/"$PLASMASTYLENAME"-style/_colors
-}
-
-InstallPlasmaStyle() {
-    echo "Building Plasma Style.."
-    BuildPlasmaStyle
-
-    echo "Installing Plasma Style.."
-    cp -r ./dist/"$PLASMASTYLENAME"-style/ "$PLASMASTYLEDIR"/"$PLASMASTYLENAME"
-}
-
-GetCursor() {
-    # Fetches cursors
-    echo "Downloading Catppuccin Cursors from Catppuccin/cursors..."
-    sleep 2
-    wget -q -P ./dist https://github.com/catppuccin/cursors/releases/download/v0.2.0/Catppuccin-"$FLAVOURNAME"-"$ACCENTNAME"-Cursors.zip
-    wget -q -P ./dist https://github.com/catppuccin/cursors/releases/download/v0.2.0/Catppuccin-"$FLAVOURNAME"-Dark-Cursors.zip
-    (
-        cd ./dist || exit
-        unzip -q Catppuccin-"$FLAVOURNAME"-"$ACCENTNAME"-Cursors.zip
-        unzip -q Catppuccin-"$FLAVOURNAME"-Dark-Cursors.zip
-    )
-}
-
-InstallCursor() {
-    GetCursor
-    rm -rf "$CURSORDIR"/Catppuccin-"$FLAVOURNAME"-"$ACCENTNAME"-Cursors
-    rm -rf "$CURSORDIR"/Catppuccin-"$FLAVOURNAME"-Dark-Cursors
-    mv ./dist/Catppuccin-"$FLAVOURNAME"-"$ACCENTNAME"-Cursors "$CURSORDIR"
-    mv ./dist/Catppuccin-"$FLAVOURNAME"-Dark-Cursors "$CURSORDIR"
-}
-
-# Syntax <Flavour> <Accent> <WindowDec> <Debug = aurorae/global/color/splash/cursor>
-case "$DEBUGMODE" in
-    "")
-        echo
-        echo "Install $FLAVOURNAME $ACCENTNAME? with the $WINDECSTYLENAME window Decorations? [y/N]:"
-        read -r CONFIRMATION
-        clear
-        ;;
-	aurorae)
-		InstallAuroraeTheme
-		exit
-		;;
-    global)
-        InstallGlobalTheme
-        exit
-        ;;
-    color)
-        BuildColorscheme
-        exit
-        ;;
-    plasmastyle)
-        BuildPlasmaStyle
-        exit
-        ;;
-    splash)
-        # Prepare Global Theme Folder
-        cp -r ./Resources/LookAndFeel/Catppuccin-"$FLAVOURNAME"-Global ./dist/"$GLOBALTHEMENAME"
-        mkdir -p ./dist/"$SPLASHSCREENNAME"/contents/splash/images
-        mkdir -p "$LOOKANDFEELDIR"/"$GLOBALTHEMENAME"/contents/previews
-
-        BuildSplashScreen
-        ;;
-    cursor) GetCursor ;;
-    *) echo "Invalid Debug Mode" ;;
-esac
-
-if [ "$CONFIRMATION" = "Y" ] || [ "$CONFIRMATION" = "y" ]; then
-	# Build and Install Aurorae Theme
-    InstallAuroraeTheme
-
-    # Build and Install Global Theme
-    InstallGlobalTheme
-
-    # Build Colorscheme
-    InstallColorscheme
-
-    # Build and Install Plasma Style
-    InstallPlasmaStyle
-
-    echo "Installing Catppuccin Cursor theme.."
-    InstallCursor
-
-    # Cleanup
-    echo "Cleaning up.."
-	rm -r ./dist
-
-    # Apply theme
-    echo
-    echo "Do you want to apply theme? [y/N]:"
-    read -r CONFIRMATION
-
-    if [ "$CONFIRMATION" = "Y" ] || [ "$CONFIRMATION" = "y" ]; then
-        plasma-apply-lookandfeel -a "$GLOBALTHEMENAME"
-        clear
-        # Some legacy apps still look in ~/.icons
-        cat <<EOF
-The cursors will fully apply once you log out
-You may want to run the following in your terminal if you notice any inconsistencies for the cursor theme:
-ln -s ~/.local/share/icons/ ~/.icons
-EOF
-    else
-        echo "You can apply theme at any time using system settings"
-        sleep 1
+        echo "Warning: cursor archive extracted but no cursor directory found." >&2
     fi
 else
-    echo "Exiting.."
+    echo "Note: Accent cursor package not found, skipping."
 fi
+
+# Try downloading dark cursors
+if curl -fsSL "${CURSOR_BASE}/${CURSOR_DARK_FILE}" -o "${WORKDIR}/${CURSOR_DARK_FILE}" 2>/dev/null; then
+    (cd "$WORKDIR" && unzip -q "$CURSOR_DARK_FILE")
+    DARK_CURSOR_FOUND=0
+    for cursor_dir in "$WORKDIR"/catppuccin-*-dark-cursors; do
+        [ -d "$cursor_dir" ] || continue
+        cp -r "$cursor_dir" "$CURSORDIR/"
+        DARK_CURSOR_FOUND=1
+    done
+    if [ "$DARK_CURSOR_FOUND" -eq 1 ]; then
+        echo "Dark cursors installed."
+    else
+        echo "Warning: dark cursor archive extracted but no cursor directory found." >&2
+    fi
+else
+    echo "Note: Dark cursor package not found, skipping."
+fi
+
+# -----------------------------------------------------------------------
+# Apply Theme (optional)
+# -----------------------------------------------------------------------
+
+echo ""
+echo "Installation complete!"
+echo ""
+printf "Apply theme now with plasma-apply-lookandfeel? [y/N]: "
+read -r APPLY
+
+if [ "$APPLY" = "y" ] || [ "$APPLY" = "Y" ]; then
+    if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+        plasma-apply-lookandfeel -a "$THEME_NAME"
+        echo "Theme applied!"
+    else
+        echo "plasma-apply-lookandfeel not found - theme was installed but not applied."
+        echo "You can apply it manually via System Settings > Appearance > Global Theme."
+    fi
+else
+    echo "Theme installed. Apply via System Settings > Appearance > Global Theme."
+fi
+
+echo ""
+echo "Note: Cursors fully apply after logging out and back in."
+echo "If cursor appears inconsistent, run:"
+echo "  ln -sf ~/.local/share/icons ~/.icons"

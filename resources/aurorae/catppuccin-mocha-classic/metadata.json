@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{"Email": "core@catppuccin.com", "Name": "Catppuccin"}],
+        "Category": "",
+        "Dependencies": [],
+        "EnabledByDefault": true,
+        "Description": "Soothing pastel theme for KWin",
+        "Id": "catppuccin-mocha-classic",
+        "License": "MIT",
+        "Name": "Catppuccin Mocha (Classic)",
+        "Version": "0.3.0"
+    }
+}

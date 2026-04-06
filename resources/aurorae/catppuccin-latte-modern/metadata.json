@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{"Email": "core@catppuccin.com", "Name": "Catppuccin"}],
+        "Category": "",
+        "Dependencies": [],
+        "EnabledByDefault": true,
+        "Description": "Soothing pastel theme for KWin",
+        "Id": "catppuccin-latte-modern",
+        "License": "MIT",
+        "Name": "Catppuccin Latte (Modern)",
+        "Version": "0.3.0"
+    }
+}

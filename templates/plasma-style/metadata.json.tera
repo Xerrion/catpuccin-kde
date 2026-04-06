@@ -1,0 +1,26 @@
+---
+whiskers:
+  version: "^2.3.0"
+  matrix:
+    - flavor
+    - accent
+  filename: "dist/catppuccin-{{ flavor.identifier }}-{{ accent }}/plasma-style/metadata.json"
+---
+{%- set accent = flavor.colors[accent] -%}
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "core@catppuccin.com",
+                "Name": "Catppuccin"
+            }
+        ],
+        "Category": "Plasma Style",
+        "EnabledByDefault": true,
+        "Id": "catppuccin-{{ flavor.identifier }}-{{ accent.identifier }}",
+        "License": "MIT",
+        "Name": "Catppuccin {{ flavor.name }} {{ accent.name }}",
+        "Version": "0.3.0"
+    }
+}
