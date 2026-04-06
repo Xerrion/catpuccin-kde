@@ -18,7 +18,6 @@ check_command_exists() {
     fi
 }
 
-check_command_exists "curl"
 check_command_exists "tar"
 check_command_exists "unzip"
 check_command_exists "kpackagetool6"
@@ -158,14 +157,29 @@ DOWNLOAD_URL="${BASE_URL}/${TARBALL}"
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-echo ""
-echo "Downloading ${TARBALL} from release v${VERSION}..."
-curl -fsSL "$DOWNLOAD_URL" -o "${WORKDIR}/${TARBALL}"
-echo "Download complete."
+if [ -n "${LOCAL_DIST:-}" ]; then
+    # Local install: use pre-built files from ./dist/
+    DIST_DIR="${LOCAL_DIST}"
+    if [ ! -d "${DIST_DIR}/${THEME_NAME}" ]; then
+        echo "Error: Local dist directory '${DIST_DIR}/${THEME_NAME}' not found." >&2
+        echo "Run './build.sh' first to generate the dist files." >&2
+        exit 1
+    fi
+    echo ""
+    echo "Using local dist: ${DIST_DIR}/${THEME_NAME}"
+    cp -r "${DIST_DIR}/${THEME_NAME}" "$WORKDIR/"
+else
+    check_command_exists "curl"
 
-echo "Extracting..."
-tar -xzf "${WORKDIR}/${TARBALL}" -C "$WORKDIR"
-echo "Extraction complete."
+    echo ""
+    echo "Downloading ${TARBALL} from release v${VERSION}..."
+    curl -fsSL "$DOWNLOAD_URL" -o "${WORKDIR}/${TARBALL}"
+    echo "Download complete."
+
+    echo "Extracting..."
+    tar -xzf "${WORKDIR}/${TARBALL}" -C "$WORKDIR"
+    echo "Extraction complete."
+fi
 
 SRCROOT="${WORKDIR}/${THEME_NAME}"
 
