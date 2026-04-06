@@ -17,7 +17,6 @@
         default = pkgs.mkShell {
           packages = with pkgs; [
             catppuccin-whiskers
-            kdePackages.kpackage
             zip
             bash
             shellcheck
